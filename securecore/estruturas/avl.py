@@ -83,3 +83,17 @@ class AVL:
             return self.girar_esquerda(no)
 
         return no
+
+    def buscar(self, chave):
+        atual = self.raiz
+
+        while atual is not None:
+            if chave == atual.chave:
+                return atual
+
+            if chave < atual.chave:
+                atual = atual.esquerda
+            else:
+                atual = atual.direita
+
+        return None

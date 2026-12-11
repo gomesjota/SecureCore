@@ -123,3 +123,22 @@ class AVL:
 
         visitar(self.raiz)
         return chaves
+
+    def validar(self):
+        def conferir_altura(no):
+            if no is None:
+                return 0
+
+            esquerda = conferir_altura(no.esquerda)
+            direita = conferir_altura(no.direita)
+
+            if esquerda == -1 or direita == -1:
+                return -1
+
+            altura_real = 1 + max(esquerda, direita)
+            if abs(esquerda - direita) > 1 or no.altura != altura_real:
+                return -1
+
+            return altura_real
+
+        return conferir_altura(self.raiz) != -1

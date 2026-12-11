@@ -27,3 +27,39 @@ class HeapMinimo:
                 self.vetor[indice], self.vetor[pai]
             )
             indice = pai
+
+    def topo(self):
+        if not self.vetor:
+            return None
+        return self.vetor[0]
+
+    def remover(self):
+        if not self.vetor:
+            return None
+
+        primeira = self.vetor[0]
+        ultima = self.vetor.pop()
+
+        if self.vetor:
+            self.vetor[0] = ultima
+            self._descer(0)
+
+        return primeira
+
+    def _descer(self, indice):
+        tamanho = len(self.vetor)
+
+        while 2 * indice + 1 < tamanho:
+            filho = 2 * indice + 1
+            direito = filho + 1
+
+            if direito < tamanho and self._ordem(direito) < self._ordem(filho):
+                filho = direito
+
+            if self._ordem(indice) <= self._ordem(filho):
+                break
+
+            self.vetor[indice], self.vetor[filho] = (
+                self.vetor[filho], self.vetor[indice]
+            )
+            indice = filho

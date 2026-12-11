@@ -39,3 +39,28 @@ def cifrar(texto, seed):
         raise ValueError("A cifra gerou um caractere inválido para UTF-8.") from erro
 
     return base64.b64encode(dados).decode("ascii")
+
+def decifrar(texto_base64, seed):
+    if not isinstance(texto_base64, str) or not texto_base64:
+        raise ValueError("Informe o texto cifrado em Base64.")
+
+    try:
+        dados = base64.b64decode(texto_base64, validate=True)
+        texto_cifrado = dados.decode("utf-8")
+    except ValueError as erro:
+        raise ValueError("Base64 inválido ou conteúdo incompatível com UTF-8.") from erro
+
+    if not 1 <= len(texto_cifrado) <= 100:
+        raise ValueError("A mensagem deve ter de 1 a 100 caracteres.")
+
+    arvore = gerar_arvore(len(texto_cifrado), seed)
+    deslocamentos = calcular_deslocamentos(arvore)
+
+    caracteres = []
+    for letra, deslocamento in zip(texto_cifrado, deslocamentos):
+        codigo = (ord(letra) - deslocamento) % 1114112
+        if 0xD800 <= codigo <= 0xDFFF:
+            raise ValueError("A decifragem gerou um caractere inválido para UTF-8.")
+        caracteres.append(chr(codigo))
+
+    return "".join(caracteres)

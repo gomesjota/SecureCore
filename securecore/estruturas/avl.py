@@ -5,7 +5,6 @@ class NoAVL:
         self.direita = None
         self.altura = 1
 
-
 class AVL:
     def __init__(self):
         self.raiz = None
@@ -47,3 +46,40 @@ class AVL:
         self.atualizar_altura(no)
         self.atualizar_altura(nova_raiz)
         return nova_raiz
+        
+    def inserir(self, chave):
+        rotacoes = []
+        self.raiz = self._inserir(self.raiz, chave, rotacoes)
+        return rotacoes
+
+    def _inserir(self, no, chave, rotacoes):
+        if no is None:
+            return NoAVL(chave)
+
+        if chave < no.chave:
+            no.esquerda = self._inserir(no.esquerda, chave, rotacoes)
+        elif chave > no.chave:
+            no.direita = self._inserir(no.direita, chave, rotacoes)
+        else:
+            return no
+
+        self.atualizar_altura(no)
+        fator = self.fator_equilibrio(no)
+
+        if fator > 1:
+            if chave > no.esquerda.chave:
+                rotacoes.append("LR")
+                no.esquerda = self.girar_esquerda(no.esquerda)
+            else:
+                rotacoes.append("LL")
+            return self.girar_direita(no)
+
+        if fator < -1:
+            if chave < no.direita.chave:
+                rotacoes.append("RL")
+                no.direita = self.girar_direita(no.direita)
+            else:
+                rotacoes.append("RR")
+            return self.girar_esquerda(no)
+
+        return no

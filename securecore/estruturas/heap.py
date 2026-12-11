@@ -63,3 +63,24 @@ class HeapMinimo:
                 self.vetor[filho], self.vetor[indice]
             )
             indice = filho
+
+    @classmethod
+    def construir(cls, mensagens):
+        heap = cls()
+
+        for chegada, mensagem in enumerate(mensagens):
+            prioridade = mensagem.get("prioridade")
+            if type(prioridade) is not int or not 1 <= prioridade <= 5:
+                raise ValueError("A prioridade deve ser um inteiro de 1 a 5.")
+
+            entrada = mensagem.copy()
+            entrada["chegada"] = chegada
+            heap.vetor.append(entrada)
+
+        heap.proxima_chegada = len(heap.vetor)
+
+        ultimo_pai = len(heap.vetor) // 2 - 1
+        for indice in range(ultimo_pai, -1, -1):
+            heap._descer(indice)
+
+        return heap

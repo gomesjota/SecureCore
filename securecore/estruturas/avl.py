@@ -38,3 +38,12 @@ class AVL:
         self.atualizar_altura(no)
         self.atualizar_altura(nova_raiz)
         return nova_raiz
+
+    def girar_esquerda(self, no):
+        nova_raiz = no.direita
+        no.direita = nova_raiz.esquerda
+        nova_raiz.esquerda = no
+
+        self.atualizar_altura(no)
+        self.atualizar_altura(nova_raiz)
+        return nova_raiz

@@ -20,3 +20,12 @@ class AVL:
 
     def fator_equilibrio(self, no):
         return self.altura(no.esquerda) - self.altura(no.direita)
+
+    def girar_direita(self, no):
+        nova_raiz = no.esquerda
+        no.esquerda = nova_raiz.direita
+        nova_raiz.direita = no
+
+        self.atualizar_altura(no)
+        self.atualizar_altura(nova_raiz)
+        return nova_raiz

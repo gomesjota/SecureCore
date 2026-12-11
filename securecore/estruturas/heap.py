@@ -84,3 +84,11 @@ class HeapMinimo:
             heap._descer(indice)
 
         return heap
+
+    def validar(self):
+        for filho in range(1, len(self.vetor)):
+            pai = (filho - 1) // 2
+            if self._ordem(pai) > self._ordem(filho):
+                return False
+
+        return True

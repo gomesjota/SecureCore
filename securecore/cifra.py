@@ -1,3 +1,4 @@
+import base64
 from .estruturas.avl import AVL
 
 
@@ -19,3 +20,22 @@ def calcular_deslocamentos(arvore):
         deslocamentos.append((chave_pre + chave_pos) % 256)
 
     return deslocamentos
+
+def cifrar(texto, seed):
+    if not isinstance(texto, str) or not 1 <= len(texto) <= 100:
+        raise ValueError("Informe uma mensagem de 1 a 100 caracteres.")
+
+    arvore = gerar_arvore(len(texto), seed)
+    deslocamentos = calcular_deslocamentos(arvore)
+
+    caracteres = []
+    for letra, deslocamento in zip(texto, deslocamentos):
+        codigo = (ord(letra) + deslocamento) % 1114112
+        caracteres.append(chr(codigo))
+
+    try:
+        dados = "".join(caracteres).encode("utf-8")
+    except UnicodeEncodeError as erro:
+        raise ValueError("A cifra gerou um caractere inválido para UTF-8.") from erro
+
+    return base64.b64encode(dados).decode("ascii")

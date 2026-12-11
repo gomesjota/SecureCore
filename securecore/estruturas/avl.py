@@ -9,3 +9,14 @@ class NoAVL:
 class AVL:
     def __init__(self):
         self.raiz = None
+        
+    def altura(self, no):
+        if no is None:
+            return 0
+        return no.altura
+
+    def atualizar_altura(self, no):
+        no.altura = 1 + max(self.altura(no.esquerda), self.altura(no.direita))
+
+    def fator_equilibrio(self, no):
+        return self.altura(no.esquerda) - self.altura(no.direita)

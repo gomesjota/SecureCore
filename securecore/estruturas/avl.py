@@ -97,3 +97,29 @@ class AVL:
                 atual = atual.direita
 
         return None
+
+    def percorrer(self, ordem):
+        if ordem not in ("pre", "em", "pos"):
+            raise ValueError("Escolha pre, em ou pos.")
+
+        chaves = []
+
+        def visitar(no):
+            if no is None:
+                return
+
+            if ordem == "pre":
+                chaves.append(no.chave)
+
+            visitar(no.esquerda)
+
+            if ordem == "em":
+                chaves.append(no.chave)
+
+            visitar(no.direita)
+
+            if ordem == "pos":
+                chaves.append(no.chave)
+
+        visitar(self.raiz)
+        return chaves

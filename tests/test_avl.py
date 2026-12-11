@@ -21,3 +21,28 @@ def test_rotacao_na_terceira_insercao(chaves, caso):
     assert arvore.raiz.esquerda.chave == 10
     assert arvore.raiz.direita.chave == 30
     assert arvore.raiz.altura == 2
+
+def test_busca_e_percursos():
+    arvore = AVL()
+    for chave in [20, 10, 30]:
+        arvore.inserir(chave)
+
+    assert arvore.buscar(30).chave == 30
+    assert arvore.buscar(25) is None
+
+    assert arvore.percorrer("pre") == [20, 10, 30]
+    assert arvore.percorrer("em") == [10, 20, 30]
+    assert arvore.percorrer("pos") == [10, 30, 20]
+
+
+def test_validacao_detecta_altura_incorreta_em_um_filho():
+    arvore = AVL()
+    assert arvore.validar()
+
+    for chave in [20, 10, 30]:
+        arvore.inserir(chave)
+
+    assert arvore.validar()
+
+    arvore.raiz.esquerda.altura = 5
+    assert not arvore.validar()

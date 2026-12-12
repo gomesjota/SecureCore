@@ -1,3 +1,7 @@
+import json
+from pathlib import Path
+
+from .estruturas.hash_aberto import REMOVIDA
 from datetime import datetime, timezone
 from threading import Lock
 
@@ -9,7 +13,7 @@ from .estruturas.heap import HeapMinimo
 from .estruturas.rubro_negra import RubroNegra
 
 
-def criar_app():
+def criar_app(pasta_dados=None):
     app = Flask(__name__)
 
     filiais = HashAberto()
@@ -25,6 +29,87 @@ def criar_app():
     trava_historico = Lock()
     ultimo_id = 0
     app.extensions["historico"] = historico
+    pasta = Path(pasta_dados) if pasta_dados is not None else Path(app.instance_path)
+    arquivo_estado = pasta / "estado.json"
+    trava_estado = Lock()
+
+    def salvar_estado():
+        dados = {
+            "filiais": filiais.posicoes(),
+            "fila": fila.vetor,
+            "proxima_chegada": fila.proxima_chegada,
+            "historico": historico.listar(),
+            "ultimo_id": ultimo_id,
+        }
+
+        pasta.mkdir(parents=True, exist_ok=True)
+        temporario = arquivo_estado.with_suffix(".tmp")
+        temporario.write_text(json.dumps(dados), encoding="utf-8")
+        temporario.replace(arquivo_estado)
+
+    def carregar_estado():
+        nonlocal ultimo_id
+
+        dados = json.loads(arquivo_estado.read_text(encoding="utf-8"))
+
+        posicoes = dados["filiais"]
+        filiais.slots = [None] * len(posicoes)
+        filiais.quantidade = 0
+
+        for posicao in posicoes:
+            indice = posicao["posicao"]
+            if posicao["estado"] == "ocupada":
+                filiais.slots[indice] = posicao["filial"]
+                filiais.quantidade += 1
+            elif posicao["estado"] == "removida":
+                filiais.slots[indice] = REMOVIDA
+
+        fila.vetor = dados["fila"]
+        fila.proxima_chegada = dados["proxima_chegada"]
+
+        historico.raiz = None
+        for registro in dados["historico"]:
+            historico.inserir(registro["id"], registro)
+
+        ultimo_id = dados["ultimo_id"]
+
+    if arquivo_estado.exists():
+        carregar_estado()
+    else:
+        salvar_estado()
+
+    @app.before_request
+    def iniciar_acesso():
+        trava_estado.acquire()
+
+    @app.after_request
+    def persistir_alteracao(resposta):
+        altera_estado = request.method in ("POST", "DELETE")
+        if altera_estado and request.endpoint != "importar_arquivo":
+            if 200 <= resposta.status_code < 300:
+                try:
+                    salvar_estado()
+                except OSError:
+                    carregar_estado()
+                    falha = app.json.response(
+                        {"erro": "Não foi possível salvar os dados no disco."}
+                    )
+                    falha.status_code = 500
+                    return falha
+                    return app.json.response(
+                        {"erro": "Não foi possível salvar os dados no disco."}
+                    ), 500
+        return resposta
+
+    @app.teardown_request
+    def finalizar_acesso(erro):
+        if erro is not None and request.method in ("POST", "DELETE"):
+            try:
+                carregar_estado()
+            finally:
+                trava_estado.release()
+        else:
+            trava_estado.release()
     
     @app.get("/")
     def inicio():

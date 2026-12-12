@@ -12,3 +12,33 @@ class HashAberto:
             valor = (valor * 31 + ord(caractere)) % 2147483647
 
         return valor % len(self.slots)
+
+    def _localizar(self, codigo):
+        inicio = self.posicao_inicial(codigo)
+        capacidade = len(self.slots)
+
+        for deslocamento in range(capacidade):
+            indice = (inicio + deslocamento) % capacidade
+            filial = self.slots[indice]
+
+            if filial is None or filial["codigo"] == codigo:
+                return indice
+
+        return None
+
+    def inserir(self, filial):
+        indice = self._localizar(filial["codigo"])
+        if indice is None:
+            raise ValueError("A tabela de filiais está cheia.")
+
+        if self.slots[indice] is None:
+            self.quantidade += 1
+
+        self.slots[indice] = filial.copy()
+
+    def buscar(self, codigo):
+        indice = self._localizar(codigo)
+        if indice is None:
+            return None
+
+        return self.slots[indice]

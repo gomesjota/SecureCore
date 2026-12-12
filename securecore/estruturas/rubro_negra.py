@@ -141,3 +141,31 @@ class RubroNegra:
 
         visitar(self.raiz)
         return registros
+
+    def validar(self):
+        if self.raiz is not None and self.raiz.vermelho:
+            return False
+
+        def altura_preta(no):
+            if no is None:
+                return 1
+
+            if type(no.vermelho) is not bool:
+                return -1
+
+            if no.vermelho:
+                for filho in (no.esquerda, no.direita):
+                    if filho is not None and filho.vermelho:
+                        return -1
+
+            esquerda = altura_preta(no.esquerda)
+            direita = altura_preta(no.direita)
+
+            if esquerda == -1 or direita == -1 or esquerda != direita:
+                return -1
+
+            if no.vermelho:
+                return esquerda
+            return esquerda + 1
+
+        return altura_preta(self.raiz) != -1

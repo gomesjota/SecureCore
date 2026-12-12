@@ -151,3 +151,133 @@ aoClicar("copiar-resultado", async () => {
 });
 
 atualizarContador();
+
+const svgArvore = porId("arvore");
+let larguraArvore = 600;
+let alturaArvore = 280;
+let zoomArvore = 1;
+let centroX = 300;
+let centroY = 140;
+let arrasteArvore = null;
+
+function criarElementoSvg(nome, atributos) {
+    const elemento = document.createElementNS("http://www.w3.org/2000/svg", nome);
+    for (const [chave, valor] of Object.entries(atributos)) {
+        elemento.setAttribute(chave, valor);
+    }
+    return elemento;
+}
+
+function atualizarVisaoArvore() {
+    const largura = larguraArvore / zoomArvore;
+    const altura = alturaArvore / zoomArvore;
+    const x = centroX - largura / 2;
+    const y = centroY - altura / 2;
+    svgArvore.setAttribute("viewBox", `${x} ${y} ${largura} ${altura}`);
+}
+
+function centralizarArvore() {
+    zoomArvore = 1;
+    centroX = larguraArvore / 2;
+    centroY = alturaArvore / 2;
+    atualizarVisaoArvore();
+}
+
+function desenharArvore(passo) {
+    svgArvore.replaceChildren();
+    if (!passo || !passo.arvore) return;
+
+    const nos = [];
+    let maiorNivel = 0;
+
+    function posicionar(no, nivel, pai) {
+        if (!no) return;
+
+        const ponto = { no, pai, x: 0, y: 42 + nivel * 88 };
+        posicionar(no.esquerda, nivel + 1, ponto);
+
+        ponto.x = 48 + nos.length * 82;
+        nos.push(ponto);
+        maiorNivel = Math.max(maiorNivel, nivel);
+
+        posicionar(no.direita, nivel + 1, ponto);
+    }
+
+    posicionar(passo.arvore, 0, null);
+    larguraArvore = 96 + (nos.length - 1) * 82;
+    alturaArvore = 98 + maiorNivel * 88;
+
+    // Desenha as ligações primeiro para que fiquem atrás dos círculos.
+    for (const ponto of nos) {
+        if (!ponto.pai) continue;
+        svgArvore.append(criarElementoSvg("line", {
+            x1: ponto.pai.x, y1: ponto.pai.y,
+            x2: ponto.x, y2: ponto.y,
+            stroke: "#81917d", "stroke-width": 2,
+        }));
+    }
+
+    for (const { no, pai, x, y } of nos) {
+        const atual = no.chave === passo.chave;
+
+        // O anel identifica a raiz mesmo quando ela também é o nó atual.
+        if (!pai) {
+            svgArvore.append(criarElementoSvg("circle", {
+                cx: x, cy: y, r: 27, fill: "none",
+                stroke: "#a37326", "stroke-width": 3,
+            }));
+        }
+
+        svgArvore.append(criarElementoSvg("circle", {
+            cx: x, cy: y, r: 21,
+            fill: atual ? "#dcec9d" : "#365346",
+        }));
+
+        const letra = criarElementoSvg("text", {
+            x, y: y + 6, "text-anchor": "middle",
+            fill: atual ? "#232b25" : "#ffffff", "font-size": 18,
+        });
+        letra.textContent = no.letra === " " ? "␣" : no.letra;
+
+        const chave = criarElementoSvg("text", {
+            x, y: y + 43, "text-anchor": "middle",
+            fill: "#253c31", "font-size": 13, "font-family": "monospace",
+        });
+        chave.textContent = no.chave;
+        svgArvore.append(letra, chave);
+    }
+
+    centralizarArvore();
+}
+
+function ajustarZoom(fator) {
+    zoomArvore = Math.max(0.5, Math.min(64, zoomArvore * fator));
+    atualizarVisaoArvore();
+}
+
+porId("zoom-mais").onclick = () => ajustarZoom(1.5);
+porId("zoom-menos").onclick = () => ajustarZoom(1 / 1.5);
+porId("centralizar").onclick = centralizarArvore;
+
+svgArvore.style.touchAction = "none";
+svgArvore.addEventListener("pointerdown", (evento) => {
+    const matriz = svgArvore.getScreenCTM();
+    if (!matriz || evento.button !== 0) return;
+
+    arrasteArvore = {
+        x: evento.clientX, y: evento.clientY,
+        centroX, centroY, escala: matriz.a,
+    };
+    svgArvore.setPointerCapture(evento.pointerId);
+});
+
+svgArvore.addEventListener("pointermove", (evento) => {
+    if (!arrasteArvore) return;
+    centroX = arrasteArvore.centroX - (evento.clientX - arrasteArvore.x) / arrasteArvore.escala;
+    centroY = arrasteArvore.centroY - (evento.clientY - arrasteArvore.y) / arrasteArvore.escala;
+    atualizarVisaoArvore();
+});
+
+svgArvore.addEventListener("lostpointercapture", () => {
+    arrasteArvore = null;
+});

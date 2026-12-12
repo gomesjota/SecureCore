@@ -73,3 +73,22 @@ class HashAberto:
         self.slots[indice] = REMOVIDA
         self.quantidade -= 1
         return True
+
+    def posicoes(self):
+        resultado = []
+
+        for indice, filial in enumerate(self.slots):
+            if filial is None:
+                estado = "vazia"
+            elif filial is REMOVIDA:
+                estado = "removida"
+            else:
+                estado = "ocupada"
+
+            resultado.append({
+                "posicao": indice,
+                "estado": estado,
+                "filial": filial.copy() if estado == "ocupada" else None,
+            })
+
+        return resultado

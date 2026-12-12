@@ -2,12 +2,37 @@ import base64
 from .estruturas.avl import AVL
 
 
-def gerar_arvore(tamanho, seed):
+def retratar_no(no, caracteres):
+    if no is None:
+        return None
+
+    return {
+        "chave": no.chave,
+        "letra": caracteres[no.chave],
+        "esquerda": retratar_no(no.esquerda, caracteres),
+        "direita": retratar_no(no.direita, caracteres),
+    }
+
+
+def gerar_arvore(tamanho, seed, *, texto=None, passos=None):
     arvore = AVL()
+    caracteres = {}
 
     for i in range(tamanho):
         chave = (i * 31 + seed) % 10007
-        arvore.inserir(chave)
+        rotacoes = arvore.inserir(chave)
+
+        if passos is not None:
+            letra = texto[i]
+            caracteres[chave] = letra
+            passos.append({
+                "chave": chave,
+                "letra": letra,
+                "rotacoes": rotacoes,
+                "arvore": retratar_no(arvore.raiz, caracteres),
+                "em": arvore.percorrer("em"),
+                "pre": arvore.percorrer("pre"),
+            })
 
     return arvore
 

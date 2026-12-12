@@ -5,7 +5,7 @@ from .estruturas.hash_aberto import REMOVIDA
 from datetime import datetime, timezone
 from threading import Lock
 
-from flask import Flask, Response, request
+from flask import Flask, Response, render_template, request
 
 from .cifra import cifrar, decifrar, detalhar_passos
 from .estruturas.hash_aberto import HashAberto
@@ -113,7 +113,7 @@ def criar_app(pasta_dados=None):
     
     @app.get("/")
     def inicio():
-        return "SecureCore Enterprise"
+        return render_template("inicio.html")
 
     @app.get("/api/filiais")
     def listar_filiais():

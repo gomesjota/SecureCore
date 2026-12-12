@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SecureCore Enterprise - Mesa de cifra</title>
+</head>
+<body>
+    <header class="cabecalho">
+        <a href="#operacao">SecureCore <span>Enterprise</span></a>
+    </header>
+
+    <main>
+        <h1>Mesa de <em>cifra.</em></h1>
+
+        <section id="operacao" aria-labelledby="titulo-operacao">
+            <h2 id="titulo-operacao">Operação</h2>
+
+            <form id="form-mensagem">
+                <fieldset>
+                    <legend>Modo de operação</legend>
+                    <label>
+                        <input type="radio" name="modo" value="cifrar" checked>
+                        Cifrar
+                    </label>
+                    <label>
+                        <input type="radio" name="modo" value="decifrar">
+                        Decifrar
+                    </label>
+                </fieldset>
+
+                <label for="texto" id="rotulo-texto">Mensagem</label>
+                <textarea id="texto" name="texto" rows="4"
+                          aria-describedby="contador" required></textarea>
+                <output id="contador" for="texto">0 / 100</output>
+
+                <div class="ferramentas">
+                    <button type="button" id="colar">Colar</button>
+                    <button type="button" id="carregar">Carregar arquivo</button>
+                    <input type="file" id="arquivo" accept=".txt,.bat" hidden>
+                    <button type="button" id="selecionar">Selecionar</button>
+                    <button type="button" id="limpar">Limpar</button>
+                </div>
+
+                <label for="filial">Filial</label>
+                <select id="filial" name="filial" required>
+                    <option value="MATRIZ">MATRIZ</option>
+                </select>
+
+                <label for="prioridade">Prioridade</label>
+                <select id="prioridade" name="prioridade">
+                    <option value="1">1 — Urgente</option>
+                    <option value="2">2 — Alta</option>
+                    <option value="3" selected>3 — Normal</option>
+                    <option value="4">4 — Baixa</option>
+                    <option value="5">5 — Mínima</option>
+                </select>
+
+                <div class="acoes">
+                    <button type="button" id="simular">Simular passo a passo</button>
+                    <button type="button" id="instantaneo">Execução instantânea</button>
+                    <button type="button" id="enfileirar">Enfileirar</button>
+                </div>
+            </form>
+
+            <p id="aviso" role="status" aria-live="polite"></p>
+        </section>
+    </main>
+</body>
+</html>

@@ -121,5 +121,34 @@ def criar_app():
             return {"erro": str(erro)}, 400
 
         return gravar_registro(texto, modo, filial, resultado)
+
+    @app.get("/api/historico")
+    def listar_historico():
+        de = request.args.get("de")
+        ate = request.args.get("ate")
+
+        try:
+            inicio = int(de) if de is not None else None
+            fim = int(ate) if ate is not None else None
+        except ValueError:
+            return {"erro": "Os limites de ID devem ser números inteiros."}, 400
+
+        if inicio is not None and fim is not None and inicio > fim:
+            return {"erro": "O ID inicial deve ser menor ou igual ao final."}, 400
+
+        with trava_historico:
+            registros = historico.listar(inicio, fim)
+
+        return {"registros": registros}
+
+    @app.get("/api/historico/<int:id>")
+    def consultar_registro(id):
+        with trava_historico:
+            registro = historico.buscar(id)
+
+        if registro is None:
+            return {"erro": "Registro inexistente."}, 404
+
+        return registro
     
     return app

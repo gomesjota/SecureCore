@@ -1,6 +1,11 @@
+from datetime import datetime, timezone
+from threading import Lock
+
 from flask import Flask, request
 
+from .cifra import cifrar, decifrar
 from .estruturas.hash_aberto import HashAberto
+from .estruturas.rubro_negra import RubroNegra
 
 
 def criar_app():
@@ -13,7 +18,11 @@ def criar_app():
         "seed": 2026,
     })
     app.extensions["filiais"] = filiais
-
+    historico = RubroNegra()
+    trava_historico = Lock()
+    ultimo_id = 0
+    app.extensions["historico"] = historico
+    
     @app.get("/")
     def inicio():
         return "SecureCore Enterprise"
@@ -68,5 +77,49 @@ def criar_app():
             filiais.remover(codigo)
 
         return filial, 200
+
+    def gravar_registro(texto, modo, filial, resultado):
+        nonlocal ultimo_id
+
+        with trava_historico:
+            ultimo_id += 1
+            registro = {
+                "id": ultimo_id,
+                "data_hora": datetime.now(timezone.utc).isoformat(),
+                "texto": texto,
+                "modo": modo,
+                "filial": filial["codigo"],
+                "seed": filial["seed"],
+                "resultado": resultado,
+            }
+            historico.inserir(ultimo_id, registro)
+            return registro
+
+    @app.post("/api/processar")
+    def processar():
+        dados = request.get_json(silent=True)
+        if not isinstance(dados, dict):
+            return {"erro": "Envie um objeto JSON."}, 400
+
+        modo = dados.get("modo")
+        if modo not in ("cifrar", "decifrar"):
+            return {"erro": "Escolha cifrar ou decifrar."}, 400
+
+        codigo = dados.get("filial")
+        if not isinstance(codigo, str) or not codigo.strip():
+            return {"erro": "Informe o código da filial."}, 400
+
+        filial = filiais.buscar(codigo.strip().upper())
+        if filial is None:
+            return {"erro": "Filial inexistente."}, 404
+
+        texto = dados.get("texto")
+        operacao = cifrar if modo == "cifrar" else decifrar
+        try:
+            resultado = operacao(texto, filial["seed"])
+        except ValueError as erro:
+            return {"erro": str(erro)}, 400
+
+        return gravar_registro(texto, modo, filial, resultado)
     
     return app

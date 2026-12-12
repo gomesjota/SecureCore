@@ -199,5 +199,39 @@ def criar_app():
             return {"erro": str(erro)}, 400
 
         return mensagem, 201
+
+    @app.post("/api/fila/processar")
+    def processar_fila():
+        todos = request.args.get("todos", "0")
+        if todos not in ("0", "1"):
+            return {"erro": "O parâmetro todos deve ser 0 ou 1."}, 400
+
+        if fila.topo() is None:
+            return {"erro": "A fila está vazia."}, 404
+
+        registros = []
+
+        while fila.topo() is not None:
+            mensagem = fila.topo()
+            operacao = cifrar if mensagem["modo"] == "cifrar" else decifrar
+            resultado = operacao(mensagem["texto"], mensagem["seed"])
+
+            filial_da_mensagem = {
+                "codigo": mensagem["filial"],
+                "seed": mensagem["seed"],
+            }
+            registro = gravar_registro(
+                mensagem["texto"],
+                mensagem["modo"],
+                filial_da_mensagem,
+                resultado,
+            )
+            fila.remover()
+            registros.append(registro)
+
+            if todos == "0":
+                break
+
+        return {"registros": registros}
     
     return app

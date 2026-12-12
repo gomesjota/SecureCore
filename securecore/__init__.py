@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from threading import Lock
 
-from flask import Flask, request
+from flask import Flask, Response, request
 
 from .cifra import cifrar, decifrar, detalhar_passos
 from .estruturas.hash_aberto import HashAberto
@@ -233,5 +233,37 @@ def criar_app():
                 break
 
         return {"registros": registros}
+
+    @app.get("/api/historico/<int:id>/exportar")
+    def exportar_registro(id):
+        formato = request.args.get("formato", "txt")
+        if formato not in ("txt", "bat"):
+            return {"erro": "Escolha o formato txt ou bat."}, 400
+
+        with trava_historico:
+            registro = historico.buscar(id)
+
+        if registro is None:
+            return {"erro": "Registro inexistente."}, 404
+
+        conteudo = registro["resultado"]
+
+        if formato == "bat":
+            partes = ["@echo off\r\nexit /b 0\r\n:: SecureCore\r\n"]
+            for caractere in conteudo:
+                if caractere == "%":
+                    partes.append("%%")
+                elif caractere in "&|<>^":
+                    partes.append("^" + caractere)
+                else:
+                    partes.append(caractere)
+            conteudo = "".join(partes)
+
+        nome = f"securecore-{id}.{formato}"
+        return Response(
+            conteudo.encode("utf-8"),
+            mimetype="application/octet-stream",
+            headers={"Content-Disposition": f'attachment; filename="{nome}"'},
+        )
     
     return app

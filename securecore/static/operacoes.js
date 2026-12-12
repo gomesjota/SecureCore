@@ -397,3 +397,212 @@ porId("automatico").onclick = () => {
         exibirPasso();
     }, 700);
 };
+
+function montarTabela(id, colunas, linhas, mensagemVazia) {
+    const destino = porId(id);
+    destino.replaceChildren();
+
+    if (linhas.length === 0) {
+        destino.textContent = mensagemVazia;
+        return;
+    }
+
+    const tabela = document.createElement("table");
+    const cabecalho = tabela.createTHead().insertRow();
+
+    for (const nome of colunas) {
+        const coluna = document.createElement("th");
+        coluna.scope = "col";
+        coluna.textContent = nome;
+        cabecalho.append(coluna);
+    }
+
+    const corpo = tabela.createTBody();
+
+    for (const valores of linhas) {
+        const linha = corpo.insertRow();
+        for (const valor of valores) {
+            const celula = linha.insertCell();
+            if (valor instanceof Node) {
+                celula.append(valor);
+            } else {
+                celula.textContent = valor;
+            }
+        }
+    }
+
+    destino.append(tabela);
+}
+
+function mostrarErroPainel(erro) {
+    porId("aviso").textContent = erro.message;
+}
+
+async function atualizarFila() {
+    const { fila } = await chamarApi("/fila");
+    const vazia = fila.length === 0;
+
+    porId("resumo-fila").textContent = vazia
+        ? "Nenhuma mensagem na fila."
+        : `Mensagens pendentes: ${fila.length}`;
+
+    porId("processar-proxima").disabled = vazia;
+    porId("processar-todas").disabled = vazia;
+
+    const linhas = fila.map((item, indice) => [
+        indice, item.prioridade, item.chegada, item.filial, item.modo, item.texto,
+    ]);
+
+    montarTabela(
+        "vetor-fila",
+        ["Posição no heap", "Prioridade", "Chegada", "Filial", "Modo", "Entrada"],
+        linhas,
+        ""
+    );
+}
+
+async function atualizarFiliais() {
+    const { filiais, posicoes } = await chamarApi("/filiais");
+    const seletor = porId("filial");
+    const anterior = seletor.value;
+
+    seletor.replaceChildren();
+    for (const filial of filiais) {
+        seletor.add(new Option(`${filial.codigo} · ${filial.nome}`, filial.codigo));
+    }
+    seletor.value = filiais.some(f => f.codigo === anterior) ? anterior : "MATRIZ";
+
+    const linhas = posicoes.map(({ posicao, estado, filial }) => {
+        let acao = "—";
+
+        if (filial && filial.codigo !== "MATRIZ") {
+            const botao = document.createElement("button");
+            botao.type = "button";
+            botao.textContent = "Remover";
+            botao.setAttribute("aria-label", `Remover filial ${filial.codigo}`);
+
+            botao.onclick = async () => {
+                botao.disabled = true;
+                try {
+                    await chamarApi(`/filiais/${encodeURIComponent(filial.codigo)}`, "DELETE");
+                    await atualizarFiliais();
+                    porId("aviso").textContent = `Filial ${filial.codigo} removida.`;
+                } catch (erro) {
+                    mostrarErroPainel(erro);
+                    botao.disabled = false;
+                }
+            };
+
+            acao = botao;
+        }
+
+        return [
+            posicao, estado, filial?.codigo ?? "—",
+            filial?.nome ?? "—", filial?.seed ?? "—", acao,
+        ];
+    });
+
+    montarTabela(
+        "tabela-filiais",
+        ["Posição", "Estado", "Código", "Nome", "Seed", "Ação"],
+        linhas,
+        ""
+    );
+}
+
+porId("form-filial").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const formulario = evento.currentTarget;
+
+    try {
+        await chamarApi("/filiais", "POST", {
+            codigo: porId("codigo-filial").value,
+            nome: porId("nome-filial").value,
+            seed: Number(porId("seed-filial").value),
+        });
+        await atualizarFiliais();
+        formulario.reset();
+        porId("aviso").textContent = "Filial salva.";
+    } catch (erro) {
+        mostrarErroPainel(erro);
+    }
+});
+
+async function atualizarHistorico() {
+    const parametros = new URLSearchParams();
+    const inicio = porId("id-inicial").value;
+    const fim = porId("id-final").value;
+
+    if (inicio) parametros.set("de", inicio);
+    if (fim) parametros.set("ate", fim);
+
+    const { registros } = await chamarApi(`/historico?${parametros}`);
+    const linhas = registros.map(registro => {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.textContent = "Ver resultado";
+        botao.onclick = () => {
+            pausarSimulacao();
+            mostrarResultado(registro);
+            porId("painel-resultado").scrollIntoView({ block: "center" });
+        };
+
+        return [
+            registro.id,
+            new Date(registro.data_hora).toLocaleString("pt-BR"),
+            registro.filial,
+            registro.modo,
+            botao,
+        ];
+    });
+
+    montarTabela(
+        "lista-historico",
+        ["ID", "Data e hora", "Filial", "Modo", "Resultado"],
+        linhas,
+        "Nenhuma operação encontrada neste intervalo."
+    );
+}
+
+porId("filtro-historico").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    atualizarHistorico().catch(mostrarErroPainel);
+});
+
+async function processarDaFila(todas) {
+    const proxima = porId("processar-proxima");
+    const lote = porId("processar-todas");
+    proxima.disabled = true;
+    lote.disabled = true;
+
+    try {
+        const rota = todas ? "/fila/processar?todos=1" : "/fila/processar";
+        const { registros } = await chamarApi(rota, "POST");
+
+        pausarSimulacao();
+        mostrarResultado(registros[registros.length - 1]);
+        porId("aviso").textContent = `Mensagens processadas: ${registros.length}.`;
+        await atualizarHistorico();
+    } catch (erro) {
+        mostrarErroPainel(erro);
+    } finally {
+        await atualizarFila().catch(mostrarErroPainel);
+    }
+}
+
+porId("processar-proxima").onclick = () => processarDaFila(false);
+porId("processar-todas").onclick = () => processarDaFila(true);
+
+document.addEventListener("fila-atualizada", () => {
+    atualizarFila().catch(mostrarErroPainel);
+});
+
+document.addEventListener("historico-atualizado", () => {
+    atualizarHistorico().catch(mostrarErroPainel);
+});
+
+Promise.all([
+    atualizarFila(),
+    atualizarFiliais(),
+    atualizarHistorico(),
+]).catch(mostrarErroPainel);

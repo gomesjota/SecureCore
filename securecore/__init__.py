@@ -265,5 +265,55 @@ def criar_app():
             mimetype="application/octet-stream",
             headers={"Content-Disposition": f'attachment; filename="{nome}"'},
         )
+
+    @app.post("/api/importar")
+    def importar_arquivo():
+        arquivo = request.files.get("arquivo")
+        if arquivo is None or not arquivo.filename:
+            return {"erro": "Selecione um arquivo .txt ou .bat."}, 400
+
+        nome = arquivo.filename.lower()
+        if not nome.endswith((".txt", ".bat")):
+            return {"erro": "O arquivo deve ter extensão .txt ou .bat."}, 400
+
+        # Os arquivos exportados para mensagens de até 100 caracteres
+        # ficam abaixo de 4 KiB, mesmo com o cabeçalho e os escapes.
+        dados = arquivo.read(4097)
+        if len(dados) > 4096:
+            return {"erro": "Arquivo grande demais para uma mensagem."}, 400
+
+        try:
+            texto = dados.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return {"erro": "O arquivo precisa estar em UTF-8."}, 400
+
+        if nome.endswith(".bat"):
+            cabecalho = "@echo off\r\nexit /b 0\r\n:: SecureCore\r\n"
+            if not texto.startswith(cabecalho):
+                return {"erro": "Cabeçalho de arquivo BAT inválido."}, 400
+
+            corpo = texto[len(cabecalho):]
+            partes = []
+            i = 0
+
+            while i < len(corpo):
+                caractere = corpo[i]
+
+                if caractere in "^%":
+                    permitidos = "&|<>^" if caractere == "^" else "%"
+                    if i + 1 >= len(corpo) or corpo[i + 1] not in permitidos:
+                        return {"erro": "Escape inválido no arquivo BAT."}, 400
+                    i += 1
+                    caractere = corpo[i]
+
+                partes.append(caractere)
+                i += 1
+
+            texto = "".join(partes)
+
+        if not texto:
+            return {"erro": "O arquivo está vazio."}, 400
+
+        return {"texto": texto}
     
     return app

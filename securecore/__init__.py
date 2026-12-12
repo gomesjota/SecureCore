@@ -3,7 +3,7 @@ from threading import Lock
 
 from flask import Flask, request
 
-from .cifra import cifrar, decifrar
+from .cifra import cifrar, decifrar, detalhar_passos
 from .estruturas.hash_aberto import HashAberto
 from .estruturas.rubro_negra import RubroNegra
 
@@ -95,6 +95,7 @@ def criar_app():
             historico.inserir(ultimo_id, registro)
             return registro
 
+    @app.post("/api/simular")
     @app.post("/api/processar")
     def processar():
         dados = request.get_json(silent=True)
@@ -119,6 +120,11 @@ def criar_app():
             resultado = operacao(texto, filial["seed"])
         except ValueError as erro:
             return {"erro": str(erro)}, 400
+
+        if request.path == "/api/simular":
+            passos = detalhar_passos(texto, modo, filial["seed"])
+            registro = gravar_registro(texto, modo, filial, resultado)
+            return {**registro, "passos": passos}
 
         return gravar_registro(texto, modo, filial, resultado)
 

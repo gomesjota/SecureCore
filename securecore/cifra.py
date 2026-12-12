@@ -89,3 +89,31 @@ def decifrar(texto_base64, seed):
         caracteres.append(chr(codigo))
 
     return "".join(caracteres)
+
+def detalhar_passos(texto, modo, seed):
+    if modo == "decifrar":
+        texto = base64.b64decode(texto, validate=True).decode("utf-8")
+
+    passos = []
+    arvore = gerar_arvore(len(texto), seed, texto=texto, passos=passos)
+    pre = arvore.percorrer("pre")
+    pos = arvore.percorrer("pos")
+
+    for i, passo in enumerate(passos):
+        original = ord(passo["letra"])
+        shift = (pre[i] + pos[i]) % 256
+
+        if modo == "cifrar":
+            codigo = (original + shift) % 1114112
+        else:
+            codigo = (original - shift) % 1114112
+
+        passo.update(
+            codigo_original=original,
+            k_pre=pre[i],
+            k_pos=pos[i],
+            shift=shift,
+            codigo=codigo,
+        )
+
+    return passos

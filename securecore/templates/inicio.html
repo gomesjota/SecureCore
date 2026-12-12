@@ -66,6 +66,48 @@
 
             <p id="aviso" role="status" aria-live="polite"></p>
         </section>
+                <section id="inspecao" aria-labelledby="titulo-avl">
+            <h2 id="titulo-avl">Árvore AVL</h2>
+            <output id="passo-atual" aria-live="polite">Passo 0 de 0</output>
+
+            <div class="mapa-avl">
+                <svg id="arvore" viewBox="0 0 600 280"
+                     width="100%" height="280"
+                     role="img" aria-label="Árvore AVL do passo atual">
+                </svg>
+            </div>
+
+            <div class="legenda-avl" aria-label="Legenda da árvore">
+                <span class="no-processado">Processado</span>
+                <span class="no-atual">Atual</span>
+                <span class="no-raiz">Raiz</span>
+            </div>
+
+            <div class="acoes" aria-label="Ajustes da árvore">
+                <button type="button" id="zoom-menos">Diminuir zoom</button>
+                <button type="button" id="zoom-mais">Aumentar zoom</button>
+                <button type="button" id="centralizar">Centralizar</button>
+            </div>
+
+            <div class="acoes" aria-label="Controles da simulação">
+                <button type="button" id="anterior" disabled>Anterior</button>
+                <button type="button" id="automatico" disabled>Automático</button>
+                <button type="button" id="proximo" disabled>Próximo</button>
+                <button type="button" id="reiniciar" disabled>Reiniciar</button>
+            </div>
+
+            <h3>Caracteres da mensagem</h3>
+            <div id="faixa-caracteres"></div>
+
+            <h3>Cálculo do passo</h3>
+            <dl id="calculo-passo"></dl>
+
+            <details>
+                <summary>Percursos da árvore neste passo</summary>
+                <p>Em ordem: <output id="percurso-em">—</output></p>
+                <p>Pré-ordem: <output id="percurso-pre">—</output></p>
+            </details>
+        </section>
     </main>
 </body>
 </html>

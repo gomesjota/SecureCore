@@ -65,3 +65,60 @@ class RubroNegra:
 
         topo.direita = no
         no.pai = topo
+
+    def inserir(self, chave, registro):
+        pai = None
+        atual = self.raiz
+
+        while atual is not None:
+            pai = atual
+            if chave == atual.chave:
+                atual.registro = registro
+                return
+            if chave < atual.chave:
+                atual = atual.esquerda
+            else:
+                atual = atual.direita
+
+        novo = NoRubroNegro(chave, registro)
+        novo.pai = pai
+
+        if pai is None:
+            self.raiz = novo
+        elif chave < pai.chave:
+            pai.esquerda = novo
+        else:
+            pai.direita = novo
+
+        self._corrigir_insercao(novo)
+
+    def _corrigir_insercao(self, no):
+        while no.pai is not None and no.pai.vermelho:
+            pai = no.pai
+            avo = pai.pai
+            pai_a_esquerda = pai is avo.esquerda
+            tio = avo.direita if pai_a_esquerda else avo.esquerda
+
+            if tio is not None and tio.vermelho:
+                pai.vermelho = False
+                tio.vermelho = False
+                avo.vermelho = True
+                no = avo
+                continue
+
+            if pai_a_esquerda:
+                if no is pai.direita:
+                    self.girar_esquerda(pai)
+                    pai, no = no, pai
+                pai.vermelho = False
+                avo.vermelho = True
+                self.girar_direita(avo)
+            else:
+                if no is pai.esquerda:
+                    self.girar_direita(pai)
+                    pai, no = no, pai
+                pai.vermelho = False
+                avo.vermelho = True
+                self.girar_esquerda(avo)
+
+        self.raiz.vermelho = False

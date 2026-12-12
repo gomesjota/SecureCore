@@ -36,15 +36,28 @@ class HashAberto:
 
         return primeira_removida, False
 
-    def inserir(self, filial):
-        indice, existe = self._localizar(filial["codigo"])
-        if indice is None:
-            raise ValueError("A tabela de filiais está cheia.")
+        def inserir(self, filial):
+        codigo = filial["codigo"]
+        indice, existe = self._localizar(codigo)
 
         if not existe:
+            carga_prevista = (self.quantidade + 1) / len(self.slots)
+            if carga_prevista > 0.7:
+                self._ampliar()
+                indice, _ = self._localizar(codigo)
+
             self.quantidade += 1
 
         self.slots[indice] = filial.copy()
+
+    def _ampliar(self):
+        slots_antigos = self.slots
+        self.slots = [None] * (len(slots_antigos) * 2)
+        self.quantidade = 0
+
+        for filial in slots_antigos:
+            if filial is not None and filial is not REMOVIDA:
+                self.inserir(filial)
 
     def buscar(self, codigo):
         indice, existe = self._localizar(codigo)

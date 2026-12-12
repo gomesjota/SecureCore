@@ -25,3 +25,23 @@ class RubroNegra:
                 atual = atual.direita
 
         return None
+
+    def girar_esquerda(self, no):
+        topo = no.direita
+        if topo is None:
+            raise ValueError("A rotação à esquerda exige um filho à direita.")
+
+        no.direita = topo.esquerda
+        if no.direita is not None:
+            no.direita.pai = no
+
+        topo.pai = no.pai
+        if no.pai is None:
+            self.raiz = topo
+        elif no is no.pai.esquerda:
+            no.pai.esquerda = topo
+        else:
+            no.pai.direita = topo
+
+        topo.esquerda = no
+        no.pai = topo

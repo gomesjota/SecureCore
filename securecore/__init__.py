@@ -53,5 +53,20 @@ def criar_app():
         existe = filiais.buscar(codigo) is not None
         filiais.inserir(filial)
         return filial, 200 if existe else 201
+
+    @app.route("/api/filiais/<codigo>", methods=["GET", "DELETE"])
+    def consultar_ou_remover_filial(codigo):
+        codigo = codigo.strip().upper()
+        filial = filiais.buscar(codigo)
+
+        if filial is None:
+            return {"erro": "Filial inexistente."}, 404
+
+        if request.method == "DELETE":
+            if codigo == "MATRIZ":
+                return {"erro": "A filial MATRIZ não pode ser removida."}, 400
+            filiais.remover(codigo)
+
+        return filial, 200
     
     return app

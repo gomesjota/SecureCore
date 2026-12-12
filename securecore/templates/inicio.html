@@ -66,7 +66,7 @@
 
             <p id="aviso" role="status" aria-live="polite"></p>
         </section>
-                <section id="inspecao" aria-labelledby="titulo-avl">
+        <section id="inspecao" aria-labelledby="titulo-avl">
             <h2 id="titulo-avl">Árvore AVL</h2>
             <output id="passo-atual" aria-live="polite">Passo 0 de 0</output>
 
@@ -107,6 +107,21 @@
                 <p>Em ordem: <output id="percurso-em">—</output></p>
                 <p>Pré-ordem: <output id="percurso-pre">—</output></p>
             </details>
+        </section>
+        <section id="painel-resultado" aria-labelledby="titulo-resultado">
+            <h2 id="titulo-resultado">Resultado</h2>
+
+            <p id="tipo-resultado"></p>
+            <pre id="resultado" aria-live="polite">Aguardando uma operação.</pre>
+
+            <div id="acoes-resultado" class="acoes" hidden>
+                <button type="button" id="copiar-resultado">Copiar</button>
+                <a id="exportar-txt" download>Baixar .txt</a>
+                <a id="exportar-bat" download>Baixar .bat</a>
+                <a id="compartilhar-whatsapp" target="_blank"
+                   rel="noopener noreferrer">WhatsApp</a>
+                <a id="compartilhar-email">E-mail</a>
+            </div>
         </section>
     </main>
 </body>

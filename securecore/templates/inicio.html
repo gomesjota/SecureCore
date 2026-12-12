@@ -123,6 +123,61 @@
                 <a id="compartilhar-email">E-mail</a>
             </div>
         </section>
+        <section id="registros" aria-labelledby="titulo-registros">
+            <h2 id="titulo-registros">Registros</h2>
+
+            <details id="painel-fila" open>
+                <summary>Fila de mensagens</summary>
+                <p id="resumo-fila">Nenhuma mensagem na fila.</p>
+                <div id="vetor-fila"></div>
+
+                <div class="acoes">
+                    <button type="button" id="processar-proxima" disabled>
+                        Processar próxima
+                    </button>
+                    <button type="button" id="processar-todas" disabled>
+                        Processar todas
+                    </button>
+                </div>
+            </details>
+
+            <details id="painel-filiais">
+                <summary>Filiais</summary>
+
+                <form id="form-filial">
+                    <label for="codigo-filial">Código</label>
+                    <input id="codigo-filial" name="codigo" required>
+
+                    <label for="nome-filial">Nome da filial</label>
+                    <input id="nome-filial" name="nome" required>
+
+                    <label for="seed-filial">Seed (1 a 10006)</label>
+                    <input id="seed-filial" name="seed" type="number"
+                           min="1" max="10006" required>
+
+                    <button type="submit">Salvar filial</button>
+                </form>
+
+                <h3>Posições da tabela hash</h3>
+                <div id="tabela-filiais"></div>
+            </details>
+
+            <details id="painel-historico">
+                <summary>Histórico de operações</summary>
+
+                <form id="filtro-historico">
+                    <label for="id-inicial">Do ID</label>
+                    <input id="id-inicial" name="de" type="number" min="1">
+
+                    <label for="id-final">Até o ID</label>
+                    <input id="id-final" name="ate" type="number" min="1">
+
+                    <button type="submit">Filtrar</button>
+                </form>
+
+                <div id="lista-historico"></div>
+            </details>
+        </section>
     </main>
 </body>
 </html>

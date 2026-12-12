@@ -281,3 +281,119 @@ svgArvore.addEventListener("pointermove", (evento) => {
 svgArvore.addEventListener("lostpointercapture", () => {
     arrasteArvore = null;
 });
+
+let simulacaoAtual = null;
+let indicePasso = 0;
+let temporizador = null;
+
+function pausarSimulacao() {
+    clearInterval(temporizador);
+    temporizador = null;
+    porId("automatico").textContent = "Automático";
+    porId("automatico").setAttribute("aria-pressed", "false");
+}
+
+function exibirPasso() {
+    const passos = simulacaoAtual.passos;
+    const passo = passos[indicePasso];
+    const ultimo = indicePasso === passos.length - 1;
+
+    if (ultimo) pausarSimulacao();
+
+    porId("passo-atual").textContent = `Passo ${indicePasso + 1} de ${passos.length}`;
+    porId("anterior").disabled = indicePasso === 0;
+    porId("proximo").disabled = ultimo;
+    porId("automatico").disabled = ultimo;
+    porId("reiniciar").disabled = false;
+
+    desenharArvore(passo);
+    porId("percurso-em").textContent = passo.em.join(" · ");
+    porId("percurso-pre").textContent = passo.pre.join(" · ");
+
+    const faixa = porId("faixa-caracteres");
+    faixa.replaceChildren();
+
+    passos.forEach((item, i) => {
+        const caixa = document.createElement("span");
+        caixa.textContent = item.letra === " " ? "␣" : item.letra;
+        caixa.className = "caractere";
+        if (i < indicePasso) caixa.classList.add("processado");
+        if (i === indicePasso) {
+            caixa.classList.add("atual");
+            caixa.setAttribute("aria-current", "step");
+        }
+        faixa.append(caixa);
+    });
+
+    const sinal = simulacaoAtual.modo === "cifrar" ? "+" : "−";
+    const letra = passo.letra === " " ? "␣" : passo.letra;
+    const linhas = [
+        ["Caractere e código", `${letra} · ${passo.codigo_original}`],
+        ["K_pre", passo.k_pre],
+        ["K_pos", passo.k_pos],
+        ["Deslocamento", `(${passo.k_pre} + ${passo.k_pos}) mod 256 = ${passo.shift}`],
+        ["Código resultante", `(${passo.codigo_original} ${sinal} ${passo.shift}) mod 1114112 = ${passo.codigo}`],
+        ["Rotações", passo.rotacoes.join(", ") || "Nenhuma"],
+    ];
+
+    const calculo = porId("calculo-passo");
+    calculo.replaceChildren();
+
+    for (const [nome, valor] of linhas) {
+        const termo = document.createElement("dt");
+        const descricao = document.createElement("dd");
+        termo.textContent = nome;
+        descricao.textContent = valor;
+        calculo.append(termo, descricao);
+    }
+
+    if (ultimo) {
+        mostrarResultado(simulacaoAtual);
+    } else {
+        porId("tipo-resultado").textContent = "";
+        porId("resultado").textContent = "Resultado disponível no último passo.";
+        porId("acoes-resultado").hidden = true;
+    }
+}
+
+aoClicar("simular", async () => {
+    pausarSimulacao();
+    const registro = await chamarApi("/simular", "POST", dadosMensagem());
+    pausarSimulacao();
+    simulacaoAtual = registro;
+    indicePasso = 0;
+    exibirPasso();
+    document.dispatchEvent(new Event("historico-atualizado"));
+});
+
+porId("anterior").onclick = () => {
+    pausarSimulacao();
+    if (indicePasso > 0) indicePasso--;
+    exibirPasso();
+};
+
+porId("proximo").onclick = () => {
+    pausarSimulacao();
+    if (indicePasso < simulacaoAtual.passos.length - 1) indicePasso++;
+    exibirPasso();
+};
+
+porId("reiniciar").onclick = () => {
+    pausarSimulacao();
+    indicePasso = 0;
+    exibirPasso();
+};
+
+porId("automatico").onclick = () => {
+    if (temporizador !== null) {
+        pausarSimulacao();
+        return;
+    }
+
+    porId("automatico").textContent = "Pausar";
+    porId("automatico").setAttribute("aria-pressed", "true");
+    temporizador = setInterval(() => {
+        indicePasso++;
+        exibirPasso();
+    }, 700);
+};

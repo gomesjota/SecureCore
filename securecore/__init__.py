@@ -5,6 +5,7 @@ from flask import Flask, request
 
 from .cifra import cifrar, decifrar, detalhar_passos
 from .estruturas.hash_aberto import HashAberto
+from .estruturas.heap import HeapMinimo
 from .estruturas.rubro_negra import RubroNegra
 
 
@@ -18,6 +19,8 @@ def criar_app():
         "seed": 2026,
     })
     app.extensions["filiais"] = filiais
+    fila = HeapMinimo()
+    app.extensions["fila"] = fila
     historico = RubroNegra()
     trava_historico = Lock()
     ultimo_id = 0
@@ -156,5 +159,45 @@ def criar_app():
             return {"erro": "Registro inexistente."}, 404
 
         return registro
+
+    @app.get("/api/fila")
+    def listar_fila():
+        return {"fila": fila.vetor, "topo": fila.topo()}
+
+    @app.post("/api/fila")
+    def enfileirar():
+        dados = request.get_json(silent=True)
+        if not isinstance(dados, dict):
+            return {"erro": "Envie um objeto JSON."}, 400
+
+        modo = dados.get("modo")
+        if modo not in ("cifrar", "decifrar"):
+            return {"erro": "Escolha cifrar ou decifrar."}, 400
+
+        codigo = dados.get("filial")
+        if not isinstance(codigo, str) or not codigo.strip():
+            return {"erro": "Informe o código da filial."}, 400
+
+        filial = filiais.buscar(codigo.strip().upper())
+        if filial is None:
+            return {"erro": "Filial inexistente."}, 404
+
+        texto = dados.get("texto")
+        mensagem = {
+            "texto": texto,
+            "modo": modo,
+            "filial": filial["codigo"],
+            "seed": filial["seed"],
+            "prioridade": dados.get("prioridade"),
+        }
+
+        try:
+            operacao = cifrar if modo == "cifrar" else decifrar
+            operacao(texto, filial["seed"])
+            fila.inserir(mensagem)
+        except ValueError as erro:
+            return {"erro": str(erro)}, 400
+
+        return mensagem, 201
     
     return app

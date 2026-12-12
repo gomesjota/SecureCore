@@ -1,8 +1,8 @@
 from securecore import criar_app
 
 
-def test_cadastrar_atualizar_e_remover_filial():
-    cliente = criar_app().test_client()
+def test_cadastrar_atualizar_e_remover_filial(tmp_path):
+    cliente = criar_app(pasta_dados=tmp_path).test_client()
     filial = {"codigo": "itp", "nome": "Itaipuaçu", "seed": 88}
 
     cadastro = cliente.post("/api/filiais", json=filial)
@@ -21,8 +21,8 @@ def test_cadastrar_atualizar_e_remover_filial():
     assert cliente.get("/api/filiais/ITP").status_code == 404
 
 
-def test_matriz_protegida_contra_remocao_e_troca_de_seed():
-    cliente = criar_app().test_client()
+def test_matriz_protegida_contra_remocao_e_troca_de_seed(tmp_path):
+    cliente = criar_app(pasta_dados=tmp_path).test_client()
 
     remocao = cliente.delete("/api/filiais/matriz")
     assert remocao.status_code == 400

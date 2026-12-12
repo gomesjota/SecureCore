@@ -122,3 +122,22 @@ class RubroNegra:
                 self.girar_esquerda(avo)
 
         self.raiz.vermelho = False
+
+    def listar(self, de=None, ate=None):
+        registros = []
+
+        def visitar(no):
+            if no is None:
+                return
+
+            if de is None or no.chave > de:
+                visitar(no.esquerda)
+
+            if (de is None or de <= no.chave) and (ate is None or no.chave <= ate):
+                registros.append(no.registro)
+
+            if ate is None or no.chave < ate:
+                visitar(no.direita)
+
+        visitar(self.raiz)
+        return registros
